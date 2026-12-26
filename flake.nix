@@ -57,7 +57,10 @@
             mkdir bin; printf '#!/bin/sh\n[ "$1" = list ] && { echo "Persistent screen id: OTHER"; exit 0; }\necho APPLIED >> %s/applied; exit 0\n' "$PWD" > bin/dp; chmod +x bin/dp
             sed "s|^dp=.*|dp=$PWD/bin/dp|" ${applier}/bin/displayplacer-apply > apply.sh
             msg=$(${pkgs.bash}/bin/bash apply.sh 2>&1); rc=$?
-            [ "$rc" = 0 ] && [ ! -e applied ] && echo "$msg" | grep -q "AAAA-1 not connected"
+            # one test per line: inside an `&&` chain only the last one can stop the build
+            [ "$rc" = 0 ]
+            [ ! -e applied ]
+            echo "$msg" | grep -q "AAAA-1 not connected"
             sed -i.bak 's/OTHER/AAAA-1/' bin/dp; ${pkgs.bash}/bin/bash apply.sh; grep -q APPLIED applied
             touch $out
           '';
