@@ -11,7 +11,9 @@ let
   # The persistent id out of each spec — `id:XXXX res:… degree:…` → `XXXX`.
   # Computed here rather than parsed in the shell so a malformed spec is an
   # eval error, not a runtime surprise during activation.
-  ids = map (s: lib.removePrefix "id:" (lib.head (lib.splitString " " s))) cfg.arrangement;
+  # A mirrored set is one spec with its ids joined by `+` (`id:A+B`). Each is
+  # looked for on its own: once the mirror is undone, `list` no longer joins them.
+  ids = lib.concatMap (s: lib.splitString "+" (lib.removePrefix "id:" (lib.head (lib.splitString " " s)))) cfg.arrangement;
 
   # The applier, exposed as a command in its own right and ALSO called from
   # activation. Having it on PATH is what makes the declared arrangement
