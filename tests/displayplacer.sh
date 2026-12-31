@@ -65,8 +65,11 @@ else
   # duplicating the ids here, where they would rot the moment the module
   # changed.
   ids=$(sed -n 's/^for id in \(.*\); do$/\1/p' "$apply")
-  if [ -z "$ids" ]; then
+  if ! grep -q '^for id in .*; do$' "$apply"; then
     bad "could not read the pinned ids out of displayplacer-apply"
+  elif [ -z "$ids" ]; then
+    # The default: an empty `arrangement` installs the tool and pins nothing.
+    ok "nothing is pinned"
   else
     for id in $ids; do
       if echo "$out" | grep -q "$id"; then
