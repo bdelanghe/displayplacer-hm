@@ -23,4 +23,4 @@ programs.displayplacer = {
 ## Checks
 
 `nix flake check` (aarch64-darwin): the signature survives the build, the module under Home Manager, and the
-applier's guard against a stub. `tests/displayplacer.sh` is a read-only dogfood test for a real Mac.
+applier's guard and a mirrored set against a stub. `tests/displayplacer.sh` is a read-only dogfood test for a real Mac.

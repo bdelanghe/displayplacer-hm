@@ -34,7 +34,9 @@
           on = hm { programs.displayplacer = { enable = true; arrangement = [ spec ]; }; };
           bare = hm { programs.displayplacer.enable = true; };
           off = hm { };
-          applier = lib.findFirst (p: (p.name or "") == "displayplacer-apply") (throw "no applier") on.home.packages;
+          mirrored = hm { programs.displayplacer = { enable = true; arrangement = [ (lib.replaceStrings [ "AAAA-1" ] [ "AAAA-1+BBBB-2" ] spec) ]; }; };
+          applierOf = c: lib.findFirst (p: (p.name or "") == "displayplacer-apply") (throw "no applier") c.home.packages;
+          applier = applierOf on;
         in
         {
           # The adhoc linker signature survived the build (a stripped one builds green and dies "killed: 9").
@@ -57,8 +59,23 @@
             mkdir bin; printf '#!/bin/sh\n[ "$1" = list ] && { echo "Persistent screen id: OTHER"; exit 0; }\necho APPLIED >> %s/applied; exit 0\n' "$PWD" > bin/dp; chmod +x bin/dp
             sed "s|^dp=.*|dp=$PWD/bin/dp|" ${applier}/bin/displayplacer-apply > apply.sh
             msg=$(${pkgs.bash}/bin/bash apply.sh 2>&1); rc=$?
-            [ "$rc" = 0 ] && [ ! -e applied ] && echo "$msg" | grep -q "AAAA-1 not connected"
+            # one test per line: inside an `&&` chain only the last one can stop the build
+            [ "$rc" = 0 ]
+            [ ! -e applied ]
+            echo "$msg" | grep -q "AAAA-1 not connected"
             sed -i.bak 's/OTHER/AAAA-1/' bin/dp; ${pkgs.bash}/bin/bash apply.sh; grep -q APPLIED applied
+            touch $out
+          '';
+          # A mirrored set whose mirror is undone: both displays are listed apart, and the applier joins them again.
+          mirror = pkgs.runCommand "displayplacer-mirror" { } ''
+            mkdir bin
+            printf '%s\n' '#!/bin/sh' \
+              'if [ "$1" = list ]; then echo "Persistent screen id: AAAA-1"; echo "Persistent screen id: BBBB-2"; exit 0; fi' \
+              "echo \"\$1\" >> $PWD/applied" > bin/dp
+            chmod +x bin/dp
+            sed "s|^dp=.*|dp=$PWD/bin/dp|" ${applierOf mirrored}/bin/displayplacer-apply > apply.sh
+            ${pkgs.bash}/bin/bash apply.sh
+            grep -q '^id:AAAA-1+BBBB-2 ' applied
             touch $out
           '';
         };
